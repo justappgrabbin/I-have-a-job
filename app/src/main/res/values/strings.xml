@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">AutoMind</string>
+    <string name="tagline">Adaptive Knowledgeable Agent Studio</string>
+    <string name="nav_agent">Agent</string>
+    <string name="nav_tree">Tree</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_studio">Studio</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="auth_headline">One living hub for your plan, links, and evolving modules.</string>
+    <string name="auth_subtitle">Talk to your agent, branch strategies with knowledgeable tree search, ground every link in one place, and evolve live declarative blueprints backed by your private cloud workspace.</string>
+    <string name="hero_content_desc">AutoMind branching neural tree hero graphic</string>
+    <string name="empty_vault_content_desc">Floating source links merging into a central hub</string>
+    <string name="action_send">Send</string>
+    <string name="action_expand">Expand</string>
+    <string name="action_synthesize">Synthesize</string>
+    <string name="action_export">Export</string>
+    <string name="action_add_source">Add Source</string>
+    <string name="action_new_module">New Module</string>
+    <string name="action_open_link">Open</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_preview">Live Preview</string>
+    <string name="action_source">Source Draft</string>
+    <string name="action_evolve">Evolve</string>
+    <string name="storage_note">Cloud workspace budget (Firestore)</string>
+    <string name="dcl_notice">Modules run as live declarative blueprints inside the app (Android/Play forbids runtime DEX/JAR execution). Export any Kotlin, Python, or JSON draft anytime.</string>
+</resources>

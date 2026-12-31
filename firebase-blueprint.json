@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single turn in the AutoMind adaptive agent conversation.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "assistant", "system"], "description": "Message author role." },
+        "text": { "type": "string", "description": "Message content (1..16000 chars)." },
+        "strategyTag": { "type": "string", "description": "Optional action tag such as PLAN, TREE, SYNTHESIS, MODULE, or CHAT." },
+        "modelName": { "type": "string", "description": "Optional Gemini model identifier used for generation." },
+        "linkedIds": { "type": "array", "description": "Optional list of referenced vault or tree IDs (max 12)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": ["role", "text", "createdAt", "updatedAt"]
+    },
+    "TreeNode": {
+      "title": "TreeNode",
+      "description": "A node in the Agentic Knowledgeable Tree Search workspace.",
+      "type": "object",
+      "properties": {
+        "parentId": { "type": "string", "description": "Parent node document ID, or empty string for root nodes." },
+        "title": { "type": "string", "description": "Short strategy title (1..140 chars)." },
+        "approach": { "type": "string", "description": "Rationale and plan description (0..4000 chars)." },
+        "codeSnippet": { "type": "string", "description": "Adaptive pseudocode, Kotlin, Python, or JSON draft (0..8000 chars)." },
+        "status": { "type": "string", "enum": ["EXPLORING", "PROMISING", "VALIDATED", "PRUNED"], "description": "Search evaluation status." },
+        "score": { "type": "integer", "description": "Heuristic quality score from 0 to 100." },
+        "depth": { "type": "integer", "description": "Depth in the search tree (0..12)." },
+        "tags": { "type": "array", "description": "Optional keyword tags (max 8)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": ["parentId", "title", "approach", "codeSnippet", "status", "score", "depth", "createdAt", "updatedAt"]
+    },
+    "KnowledgeItem": {
+      "title": "KnowledgeItem",
+      "description": "A unified link, expert trick, specification, or AI synthesis record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Concise title (1..160 chars)." },
+        "url": { "type": "string", "description": "Optional source URL (0..1000 chars)." },
+        "category": { "type": "string", "enum": ["LINK", "TRICK", "SPEC", "SYNTHESIS"], "description": "Vault classification." },
+        "notes": { "type": "string", "description": "User notes, context, or raw excerpt (0..12000 chars)." },
+        "summary": { "type": "string", "description": "AI synthesized insight or unified plan excerpt (0..4000 chars)." },
+        "tags": { "type": "array", "description": "Optional tags (max 10)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "url", "category", "notes", "summary", "createdAt", "updatedAt"]
+    },
+    "AdaptiveModule": {
+      "title": "AdaptiveModule",
+      "description": "A declarative live module blueprint with versioned source draft and interactive state.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Module name (1..120 chars)." },
+        "purpose": { "type": "string", "description": "Goal this module fulfills (0..1000 chars)." },
+        "moduleType": { "type": "string", "enum": ["CHECKLIST", "FORM", "WORKFLOW", "DASHBOARD", "DATA_PIPELINE"], "description": "Declarative renderer template." },
+        "version": { "type": "integer", "description": "Evolution version counter (1..999)." },
+        "sourceLanguage": { "type": "string", "enum": ["KOTLIN", "PYTHON", "JSON_SCHEMA"], "description": "Target language of the exportable source draft." },
+        "sourceDraft": { "type": "string", "description": "Inspectable and exportable source code draft (0..24000 chars)." },
+        "fieldLabels": { "type": "array", "description": "Interactive step, field, or node labels rendered live (max 20)." },
+        "completedFields": { "type": "array", "description": "Labels marked done in live preview (max 20)." },
+        "fieldEntries": { "type": "array", "description": "Key::value entries captured in live form preview (max 25)." },
+        "evolutionLog": { "type": "array", "description": "Version-by-version evolution summary lines (max 20)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on create via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "purpose", "moduleType", "version", "sourceLanguage", "sourceDraft", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User-private conversational history with the AutoMind adaptive agent."
+    },
+    "/users/{userId}/treeNodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/TreeNode" },
+      "description": "User-private knowledgeable tree search nodes and solution branches."
+    },
+    "/users/{userId}/knowledgeItems/{itemId}": {
+      "schema": { "$ref": "#/entities/KnowledgeItem" },
+      "description": "User-private unified link hub, expert tricks, specs, and AI syntheses."
+    },
+    "/users/{userId}/modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/AdaptiveModule" },
+      "description": "User-private versioned declarative modules and exportable source drafts."
+    }
+  }
+}

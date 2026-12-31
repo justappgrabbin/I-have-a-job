@@ -1,0 +1,156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validators ---
+    function isValidChatMessage(data) {
+      return data.role in ['user', 'assistant', 'system'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 16000 &&
+             (!('strategyTag' in data) || (data.strategyTag is string && data.strategyTag.size() <= 80)) &&
+             (!('modelName' in data) || (data.modelName is string && data.modelName.size() <= 80)) &&
+             (!('linkedIds' in data) || isValidStringList(data.linkedIds, 12)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTreeNode(data) {
+      return data.parentId is string && data.parentId.size() <= 128 &&
+             (data.parentId.size() == 0 || data.parentId.matches('^[a-zA-Z0-9_\\-]+$')) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.approach is string && data.approach.size() <= 4000 &&
+             data.codeSnippet is string && data.codeSnippet.size() <= 8000 &&
+             data.status in ['EXPLORING', 'PROMISING', 'VALIDATED', 'PRUNED'] &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.depth is int && data.depth >= 0 && data.depth <= 12 &&
+             (!('tags' in data) || isValidStringList(data.tags, 8)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidKnowledgeItem(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.url is string && data.url.size() <= 1000 &&
+             data.category in ['LINK', 'TRICK', 'SPEC', 'SYNTHESIS'] &&
+             data.notes is string && data.notes.size() <= 12000 &&
+             data.summary is string && data.summary.size() <= 4000 &&
+             (!('tags' in data) || isValidStringList(data.tags, 10)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdaptiveModule(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.purpose is string && data.purpose.size() <= 1000 &&
+             data.moduleType in ['CHECKLIST', 'FORM', 'WORKFLOW', 'DASHBOARD', 'DATA_PIPELINE'] &&
+             data.version is int && data.version >= 1 && data.version <= 999 &&
+             data.sourceLanguage in ['KOTLIN', 'PYTHON', 'JSON_SCHEMA'] &&
+             data.sourceDraft is string && data.sourceDraft.size() <= 24000 &&
+             (!('fieldLabels' in data) || isValidStringList(data.fieldLabels, 20)) &&
+             (!('completedFields' in data) || isValidStringList(data.completedFields, 20)) &&
+             (!('fieldEntries' in data) || isValidStringList(data.fieldEntries, 25)) &&
+             (!('evolutionLog' in data) || isValidStringList(data.evolutionLog, 20)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User-Scoped Collections ---
+    match /users/{userId} {
+      // No root profile doc required, keep private
+      allow read, write: if false;
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(messageId) &&
+                         incoming().keys().hasAll(['role', 'text', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['role', 'text', 'strategyTag', 'modelName', 'linkedIds', 'createdAt', 'updatedAt']) &&
+                         isValidChatMessage(incoming());
+        allow update: if isOwner(userId) && isValidId(messageId) &&
+                         isValidChatMessage(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().role == existing().role &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'strategyTag', 'modelName', 'linkedIds', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /treeNodes/{nodeId} {
+        allow get: if isOwner(userId) && isValidId(nodeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(nodeId) &&
+                         incoming().keys().hasAll(['parentId', 'title', 'approach', 'codeSnippet', 'status', 'score', 'depth', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['parentId', 'title', 'approach', 'codeSnippet', 'status', 'score', 'depth', 'tags', 'createdAt', 'updatedAt']) &&
+                         isValidTreeNode(incoming());
+        allow update: if isOwner(userId) && isValidId(nodeId) &&
+                         isValidTreeNode(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().parentId == existing().parentId &&
+                         incoming().depth == existing().depth &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'approach', 'codeSnippet', 'status', 'score', 'tags', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(nodeId);
+      }
+
+      match /knowledgeItems/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+                         incoming().keys().hasAll(['title', 'url', 'category', 'notes', 'summary', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'url', 'category', 'notes', 'summary', 'tags', 'createdAt', 'updatedAt']) &&
+                         isValidKnowledgeItem(incoming());
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+                         isValidKnowledgeItem(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'category', 'notes', 'summary', 'tags', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /modules/{moduleId} {
+        allow get: if isOwner(userId) && isValidId(moduleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(moduleId) &&
+                         incoming().keys().hasAll(['name', 'purpose', 'moduleType', 'version', 'sourceLanguage', 'sourceDraft', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'purpose', 'moduleType', 'version', 'sourceLanguage', 'sourceDraft', 'fieldLabels', 'completedFields', 'fieldEntries', 'evolutionLog', 'createdAt', 'updatedAt']) &&
+                         isValidAdaptiveModule(incoming());
+        allow update: if isOwner(userId) && isValidId(moduleId) &&
+                         isValidAdaptiveModule(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'purpose', 'moduleType', 'version', 'sourceLanguage', 'sourceDraft', 'fieldLabels', 'completedFields', 'fieldEntries', 'evolutionLog', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(moduleId);
+      }
+    }
+  }
+}

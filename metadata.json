@@ -1,0 +1,6 @@
+{
+  "name": "AutoMind",
+  "description": "Adaptive knowledge-driven agent studio featuring multi-turn AI planning, tree-search exploration, unified link synthesis, and live evolving declarative modules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
